@@ -1,0 +1,538 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 0: Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core Primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidCode(code) {
+      return code is string && code.size() >= 3 && code.size() <= 64 && code.matches('^[A-Z0-9\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isStringBounded(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isBoundedStringList(val, maxItems) {
+      return val is list && val.size() <= maxItems && (val.size() == 0 || val[0] is string);
+    }
+
+    function isBoundedMapList(val, maxItems) {
+      return val is list && val.size() <= maxItems && (val.size() == 0 || val[0] is map);
+    }
+
+    function isValidStatus(status) {
+      return status in [
+        'IDEA',
+        'RESEARCHING',
+        'SCORED',
+        'APPROVED_FOR_DEVELOPMENT',
+        'SPECIFICATION_READY',
+        'CONTENT_GENERATED',
+        'QA_FAILED',
+        'QA_PASSED',
+        'DESIGN_READY',
+        'FINAL_QA',
+        'APPROVED',
+        'LISTING_ASSETS_READY',
+        'READY_TO_PUBLISH',
+        'PUBLISHED',
+        'MONITORING',
+        'OPTIMIZATION_REQUIRED'
+      ];
+    }
+
+    function isValidEvidenceType(t) {
+      return t in ['OBSERVED', 'INFERENCE', 'UNKNOWN'];
+    }
+
+    function productExists(userId, productId) {
+      return exists(/databases/$(database)/documents/users/$(userId)/products/$(productId));
+    }
+
+    // Entity Validation Blueprints
+    function isValidWorkspaceProfile(data, userId) {
+      return data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && isStringBounded(data.studioName, 1, 120)
+        && data.defaultChannel in ['Etsy', 'TPT', 'Website']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidEducationMap(ed) {
+      return ed is map
+        && ed.keys().hasAll([
+          'learningObjective', 'phonicsSkill', 'prerequisites', 'scope',
+          'sequencePosition', 'decodingSkills', 'encodingSkills',
+          'vocabularyConstraints', 'heartWords', 'difficultyLevel'
+        ])
+        && ed.keys().hasOnly([
+          'learningObjective', 'phonicsSkill', 'prerequisites', 'scope',
+          'sequencePosition', 'decodingSkills', 'encodingSkills',
+          'vocabularyConstraints', 'heartWords', 'difficultyLevel'
+        ])
+        && isStringBounded(ed.learningObjective, 0, 800)
+        && isStringBounded(ed.phonicsSkill, 0, 200)
+        && isStringBounded(ed.prerequisites, 0, 500)
+        && isStringBounded(ed.scope, 0, 500)
+        && isStringBounded(ed.sequencePosition, 0, 120)
+        && isStringBounded(ed.decodingSkills, 0, 400)
+        && isStringBounded(ed.encodingSkills, 0, 400)
+        && isStringBounded(ed.vocabularyConstraints, 0, 500)
+        && isStringBounded(ed.heartWords, 0, 400)
+        && isStringBounded(ed.difficultyLevel, 0, 60);
+    }
+
+    function isValidListingMap(l) {
+      return l is map
+        && l.keys().hasAll([
+          'etsyTitle', 'etsyDescription', 'etsyTags', 'etsyPrice',
+          'etsyAttributes', 'etsyFaq', 'etsyImageAltTexts', 'etsyImageSequence',
+          'etsyUrl', 'tptTitle', 'websiteTitle', 'keywords', 'positioning'
+        ])
+        && l.keys().hasOnly([
+          'etsyTitle', 'etsyDescription', 'etsyTags', 'etsyPrice',
+          'etsyAttributes', 'etsyFaq', 'etsyImageAltTexts', 'etsyImageSequence',
+          'etsyUrl', 'tptTitle', 'websiteTitle', 'keywords', 'positioning'
+        ])
+        && isStringBounded(l.etsyTitle, 0, 200)
+        && isStringBounded(l.etsyDescription, 0, 12000)
+        && isBoundedStringList(l.etsyTags, 13)
+        && isStringBounded(l.etsyPrice, 0, 32)
+        && isStringBounded(l.etsyAttributes, 0, 1000)
+        && isStringBounded(l.etsyFaq, 0, 4000)
+        && isBoundedStringList(l.etsyImageAltTexts, 10)
+        && isBoundedStringList(l.etsyImageSequence, 10)
+        && isStringBounded(l.etsyUrl, 0, 500)
+        && isStringBounded(l.tptTitle, 0, 200)
+        && isStringBounded(l.websiteTitle, 0, 200)
+        && isBoundedStringList(l.keywords, 30)
+        && isStringBounded(l.positioning, 0, 1500);
+    }
+
+    function isValidAssetsMap(a) {
+      return a is map
+        && a.keys().hasAll([
+          'canvaUrl', 'pdfUrl', 'answerKeyUrl', 'previewPdfUrl',
+          'pinterestUrl', 'videoUrl', 'zipUrl', 'teacherGuideUrl'
+        ])
+        && a.keys().hasOnly([
+          'canvaUrl', 'pdfUrl', 'answerKeyUrl', 'previewPdfUrl',
+          'pinterestUrl', 'videoUrl', 'zipUrl', 'teacherGuideUrl'
+        ])
+        && isStringBounded(a.canvaUrl, 0, 500)
+        && isStringBounded(a.pdfUrl, 0, 500)
+        && isStringBounded(a.answerKeyUrl, 0, 500)
+        && isStringBounded(a.previewPdfUrl, 0, 500)
+        && isStringBounded(a.pinterestUrl, 0, 500)
+        && isStringBounded(a.videoUrl, 0, 500)
+        && isStringBounded(a.zipUrl, 0, 500)
+        && isStringBounded(a.teacherGuideUrl, 0, 500);
+    }
+
+    function isValidProductMaster(data, userId) {
+      return data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && isValidCode(data.productCode)
+        && isStringBounded(data.name, 1, 200)
+        && isStringBounded(data.family, 1, 80)
+        && isStringBounded(data.series, 0, 120)
+        && isStringBounded(data.productType, 1, 80)
+        && isStringBounded(data.version, 1, 32)
+        && isValidStatus(data.status)
+        && isStringBounded(data.targetAge, 0, 40)
+        && isStringBounded(data.grade, 0, 40)
+        && isStringBounded(data.audience, 0, 80)
+        && isValidEducationMap(data.education)
+        && isBoundedMapList(data.standards, 25)
+        && isValidListingMap(data.listing)
+        && isValidAssetsMap(data.assets)
+        && data.latestReviewScore is number
+        && data.latestReviewScore >= 0
+        && data.latestReviewScore <= 100
+        && data.latestReviewStatus in ['UNREVIEWED', 'PASS', 'NEEDS_REVISION', 'CRITICAL_FAIL']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidReviewReport(data, userId, productId) {
+      return data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && data.productId == productId
+        && isValidId(data.ownerId)
+        && isValidId(data.productId)
+        && data.overallScore is number
+        && data.overallScore >= 0
+        && data.overallScore <= 100
+        && data.verdict in ['PASS', 'NEEDS_REVISION', 'CRITICAL_FAIL']
+        && data.criticalCount is number && data.criticalCount >= 0 && data.criticalCount <= 100
+        && data.majorCount is number && data.majorCount >= 0 && data.majorCount <= 100
+        && data.minorCount is number && data.minorCount >= 0 && data.minorCount <= 100
+        && data.pillarScores is map
+        && isStringBounded(data.summary, 1, 2500)
+        && isBoundedMapList(data.findings, 40)
+        && data.rewrittenListing is map
+        && isBoundedMapList(data.recommendations, 15)
+        && data.inputSnapshot is map
+        && data.createdAt is timestamp;
+    }
+
+    function isValidMetricSnapshot(data, userId, productId) {
+      return data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && data.productId == productId
+        && data.channel in ['Etsy', 'TPT', 'Website', 'Pinterest']
+        && isStringBounded(data.periodLabel, 1, 80)
+        && data.views is number && data.views >= 0
+        && data.clicks is number && data.clicks >= 0
+        && data.ctr is number && data.ctr >= 0 && data.ctr <= 100
+        && data.favorites is number && data.favorites >= 0
+        && data.orders is number && data.orders >= 0
+        && data.conversionRate is number && data.conversionRate >= 0 && data.conversionRate <= 100
+        && data.revenue is number && data.revenue >= 0
+        && data.reviewsCount is number && data.reviewsCount >= 0
+        && data.avgRating is number && data.avgRating >= 0 && data.avgRating <= 5
+        && isStringBounded(data.notes, 0, 1000)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidVersionHistory(data, userId, productId) {
+      return data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && data.productId == productId
+        && isStringBounded(data.action, 1, 120)
+        && isStringBounded(data.summary, 1, 1000)
+        && isStringBounded(data.fromStatus, 0, 40)
+        && isStringBounded(data.toStatus, 0, 40)
+        && isStringBounded(data.version, 0, 32)
+        && isStringBounded(data.actorNote, 0, 1000)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidApprovalItem(data, userId) {
+      return data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && isValidId(data.productId)
+        && isStringBounded(data.productCode, 1, 64)
+        && isStringBounded(data.productName, 1, 200)
+        && data.gateType in ['GATE_1_PRODUCT', 'GATE_2_PUBLISH', 'LISTING_OPTIMIZATION', 'PRICING_CHANGE', 'EXPERIMENT_APPROVAL']
+        && isStringBounded(data.recommendation, 1, 500)
+        && isStringBounded(data.why, 1, 1200)
+        && isStringBounded(data.evidence, 1, 1500)
+        && isValidEvidenceType(data.evidenceType)
+        && data.confidence in ['HIGH', 'MEDIUM', 'LOW']
+        && isStringBounded(data.expectedImpact, 0, 200)
+        && isStringBounded(data.action, 1, 500)
+        && data.status in ['PENDING', 'APPROVED', 'REVISION_REQUESTED', 'REJECTED']
+        && isStringBounded(data.operatorNotes, 0, 1500)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidResearchEntry(data, userId) {
+      return data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && data.entryType in ['COMPETITOR', 'FEEDBACK', 'KEYWORD_NOTE', 'STANDARDS_NOTE']
+        && isStringBounded(data.family, 1, 80)
+        && isStringBounded(data.title, 1, 200)
+        && isStringBounded(data.source, 1, 120)
+        && isValidEvidenceType(data.evidenceType)
+        && isStringBounded(data.summary, 1, 3000)
+        && data.structuredData is map
+        && data.refreshCadence in ['WEEKLY', 'MONTHLY', 'PERIODIC', 'VERSION_CHANGE']
+        && isStringBounded(data.lastVerifiedDate, 0, 40)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidExperimentRecord(data, userId) {
+      return data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && isValidCode(data.experimentCode)
+        && isValidId(data.productId)
+        && isStringBounded(data.productName, 1, 200)
+        && isStringBounded(data.hypothesis, 1, 600)
+        && isStringBounded(data.variable, 1, 120)
+        && isStringBounded(data.baselineMetric, 0, 120)
+        && isStringBounded(data.targetMetric, 0, 120)
+        && isStringBounded(data.resultSummary, 0, 1000)
+        && data.status in ['PROPOSED', 'RUNNING', 'COMPLETED', 'CANCELLED']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // 1. Operator Workspace Profile
+    match /users/{userId} {
+      allow get: if isVerifiedOwner(userId) && isValidId(userId);
+      allow create: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && incoming().keys().hasAll(['ownerId', 'studioName', 'defaultChannel', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['ownerId', 'studioName', 'defaultChannel', 'createdAt', 'updatedAt'])
+        && isValidWorkspaceProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidWorkspaceProfile(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['studioName', 'defaultChannel', 'updatedAt']);
+    }
+
+    // 2. Product Master Records
+    match /users/{userId}/products/{productId} {
+      allow get: if isVerifiedOwner(userId) && isValidId(productId) && existing().ownerId == request.auth.uid;
+      allow list: if isVerifiedOwner(userId) && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerifiedOwner(userId)
+        && isValidId(productId)
+        && incoming().keys().hasAll([
+          'ownerId', 'productCode', 'name', 'family', 'series', 'productType',
+          'version', 'status', 'targetAge', 'grade', 'audience',
+          'education', 'standards', 'listing', 'assets',
+          'latestReviewScore', 'latestReviewStatus', 'createdAt', 'updatedAt'
+        ])
+        && incoming().keys().hasOnly([
+          'ownerId', 'productCode', 'name', 'family', 'series', 'productType',
+          'version', 'status', 'targetAge', 'grade', 'audience',
+          'education', 'standards', 'listing', 'assets',
+          'latestReviewScore', 'latestReviewStatus', 'createdAt', 'updatedAt'
+        ])
+        && isValidProductMaster(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedOwner(userId)
+        && isValidId(productId)
+        && isValidProductMaster(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action A: Edit Product Master core details / standards / listing / assets
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'productCode', 'name', 'family', 'series', 'productType',
+            'version', 'targetAge', 'grade', 'audience',
+            'education', 'standards', 'listing', 'assets', 'updatedAt'
+          ]) ||
+          // Action B: Advance Product State Machine status & version
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'version', 'updatedAt']) ||
+          // Action C: Record latest AI Etsy Review score, verdict & synced listing/status
+          incoming().diff(existing()).affectedKeys().hasOnly(['latestReviewScore', 'latestReviewStatus', 'listing', 'status', 'updatedAt']) ||
+          // Action D: Apply approved optimization patch + optional status update
+          incoming().diff(existing()).affectedKeys().hasOnly(['listing', 'status', 'version', 'updatedAt'])
+        );
+
+      allow delete: if isVerifiedOwner(userId) && isValidId(productId) && existing().ownerId == request.auth.uid;
+
+      // 2a. Immutable AI Etsy Review Reports (Master Gate verified)
+      match /reviews/{reviewId} {
+        allow get: if isVerifiedOwner(userId) && isValidId(productId) && isValidId(reviewId) && existing().ownerId == request.auth.uid;
+        allow list: if isVerifiedOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(productId)
+          && isValidId(reviewId)
+          && incoming().keys().hasAll([
+            'ownerId', 'productId', 'overallScore', 'verdict',
+            'criticalCount', 'majorCount', 'minorCount', 'pillarScores',
+            'summary', 'findings', 'rewrittenListing', 'recommendations',
+            'inputSnapshot', 'createdAt'
+          ])
+          && incoming().keys().hasOnly([
+            'ownerId', 'productId', 'overallScore', 'verdict',
+            'criticalCount', 'majorCount', 'minorCount', 'pillarScores',
+            'summary', 'findings', 'rewrittenListing', 'recommendations',
+            'experimentProposal', 'inputSnapshot', 'createdAt'
+          ])
+          && isValidReviewReport(incoming(), userId, productId)
+          && incoming().createdAt == request.time
+          && productExists(userId, productId);
+        allow delete: if isVerifiedOwner(userId) && isValidId(productId) && isValidId(reviewId) && existing().ownerId == request.auth.uid;
+      }
+
+      // 2b. Immutable Metric Snapshots (Master Gate verified)
+      match /metricSnapshots/{snapshotId} {
+        allow get: if isVerifiedOwner(userId) && isValidId(productId) && isValidId(snapshotId) && existing().ownerId == request.auth.uid;
+        allow list: if isVerifiedOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(productId)
+          && isValidId(snapshotId)
+          && incoming().keys().hasAll([
+            'ownerId', 'productId', 'channel', 'periodLabel',
+            'views', 'clicks', 'ctr', 'favorites', 'orders',
+            'conversionRate', 'revenue', 'reviewsCount', 'avgRating',
+            'notes', 'createdAt'
+          ])
+          && incoming().keys().hasOnly([
+            'ownerId', 'productId', 'channel', 'periodLabel',
+            'views', 'clicks', 'ctr', 'favorites', 'orders',
+            'conversionRate', 'revenue', 'reviewsCount', 'avgRating',
+            'notes', 'createdAt'
+          ])
+          && isValidMetricSnapshot(incoming(), userId, productId)
+          && incoming().createdAt == request.time
+          && productExists(userId, productId);
+        allow delete: if isVerifiedOwner(userId) && isValidId(productId) && isValidId(snapshotId) && existing().ownerId == request.auth.uid;
+      }
+
+      // 2c. Immutable Version & Audit History (Master Gate verified)
+      match /versionHistory/{entryId} {
+        allow get: if isVerifiedOwner(userId) && isValidId(productId) && isValidId(entryId) && existing().ownerId == request.auth.uid;
+        allow list: if isVerifiedOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(productId)
+          && isValidId(entryId)
+          && incoming().keys().hasAll([
+            'ownerId', 'productId', 'action', 'summary',
+            'fromStatus', 'toStatus', 'version', 'actorNote', 'createdAt'
+          ])
+          && incoming().keys().hasOnly([
+            'ownerId', 'productId', 'action', 'summary',
+            'fromStatus', 'toStatus', 'version', 'actorNote', 'createdAt'
+          ])
+          && isValidVersionHistory(incoming(), userId, productId)
+          && incoming().createdAt == request.time
+          && productExists(userId, productId);
+      }
+    }
+
+    // 3. Human Approval Queue & Decision Engine Cards
+    match /users/{userId}/approvals/{approvalId} {
+      allow get: if isVerifiedOwner(userId) && isValidId(approvalId) && existing().ownerId == request.auth.uid;
+      allow list: if isVerifiedOwner(userId) && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerifiedOwner(userId)
+        && isValidId(approvalId)
+        && incoming().keys().hasAll([
+          'ownerId', 'productId', 'productCode', 'productName', 'gateType',
+          'recommendation', 'why', 'evidence', 'evidenceType', 'confidence',
+          'expectedImpact', 'action', 'status', 'operatorNotes', 'createdAt', 'updatedAt'
+        ])
+        && incoming().keys().hasOnly([
+          'ownerId', 'productId', 'productCode', 'productName', 'gateType',
+          'recommendation', 'why', 'evidence', 'evidenceType', 'confidence',
+          'expectedImpact', 'action', 'proposedPatch', 'status', 'operatorNotes', 'createdAt', 'updatedAt'
+        ])
+        && isValidApprovalItem(incoming(), userId)
+        && incoming().status == 'PENDING'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && productExists(userId, incoming().productId);
+
+      // Terminal State Locking: APPROVED and REJECTED cannot be mutated
+      allow update: if isVerifiedOwner(userId)
+        && isValidId(approvalId)
+        && isValidApprovalItem(incoming(), userId)
+        && existing().status in ['PENDING', 'REVISION_REQUESTED']
+        && incoming().ownerId == existing().ownerId
+        && incoming().productId == existing().productId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'operatorNotes', 'updatedAt']);
+
+      allow delete: if isVerifiedOwner(userId) && isValidId(approvalId) && existing().ownerId == request.auth.uid;
+    }
+
+    // 4. Shared Research & Feedback Store
+    match /users/{userId}/research/{researchId} {
+      allow get: if isVerifiedOwner(userId) && isValidId(researchId) && existing().ownerId == request.auth.uid;
+      allow list: if isVerifiedOwner(userId) && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerifiedOwner(userId)
+        && isValidId(researchId)
+        && incoming().keys().hasAll([
+          'ownerId', 'entryType', 'family', 'title', 'source', 'evidenceType',
+          'summary', 'structuredData', 'refreshCadence', 'lastVerifiedDate',
+          'createdAt', 'updatedAt'
+        ])
+        && incoming().keys().hasOnly([
+          'ownerId', 'entryType', 'family', 'title', 'source', 'evidenceType',
+          'summary', 'structuredData', 'refreshCadence', 'lastVerifiedDate',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidResearchEntry(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedOwner(userId)
+        && isValidId(researchId)
+        && isValidResearchEntry(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'entryType', 'family', 'title', 'source', 'evidenceType',
+          'summary', 'structuredData', 'refreshCadence', 'lastVerifiedDate', 'updatedAt'
+        ]);
+
+      allow delete: if isVerifiedOwner(userId) && isValidId(researchId) && existing().ownerId == request.auth.uid;
+    }
+
+    // 5. Controlled Etsy Experiments
+    match /users/{userId}/experiments/{experimentId} {
+      allow get: if isVerifiedOwner(userId) && isValidId(experimentId) && existing().ownerId == request.auth.uid;
+      allow list: if isVerifiedOwner(userId) && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerifiedOwner(userId)
+        && isValidId(experimentId)
+        && incoming().keys().hasAll([
+          'ownerId', 'experimentCode', 'productId', 'productName',
+          'hypothesis', 'variable', 'baselineMetric', 'targetMetric',
+          'resultSummary', 'status', 'createdAt', 'updatedAt'
+        ])
+        && incoming().keys().hasOnly([
+          'ownerId', 'experimentCode', 'productId', 'productName',
+          'hypothesis', 'variable', 'baselineMetric', 'targetMetric',
+          'resultSummary', 'status', 'createdAt', 'updatedAt'
+        ])
+        && isValidExperimentRecord(incoming(), userId)
+        && incoming().status in ['PROPOSED', 'RUNNING']
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && productExists(userId, incoming().productId);
+
+      // Terminal State Locking: COMPLETED and CANCELLED cannot be mutated
+      allow update: if isVerifiedOwner(userId)
+        && isValidId(experimentId)
+        && isValidExperimentRecord(incoming(), userId)
+        && existing().status in ['PROPOSED', 'RUNNING']
+        && incoming().ownerId == existing().ownerId
+        && incoming().productId == existing().productId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'resultSummary', 'updatedAt']);
+
+      allow delete: if isVerifiedOwner(userId) && isValidId(experimentId) && existing().ownerId == request.auth.uid;
+    }
+  }
+}

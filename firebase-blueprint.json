@@ -1,0 +1,336 @@
+{
+  "entities": {
+    "WorkspaceProfile": {
+      "title": "WorkspaceProfile",
+      "description": "Non-PII workspace preferences for the authenticated Phonics Planet operator.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studioName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "defaultChannel": { "type": "string", "enum": ["Etsy", "TPT", "Website"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "studioName", "defaultChannel", "createdAt", "updatedAt"]
+    },
+    "ProductMaster": {
+      "title": "ProductMaster",
+      "description": "Canonical Single Source of Truth record for a Phonics Planet educational product.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "productCode": { "type": "string", "minLength": 3, "maxLength": 64, "pattern": "^[A-Z0-9\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "family": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "series": { "type": "string", "maxLength": 120 },
+        "productType": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "version": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "status": {
+          "type": "string",
+          "enum": [
+            "IDEA",
+            "RESEARCHING",
+            "SCORED",
+            "APPROVED_FOR_DEVELOPMENT",
+            "SPECIFICATION_READY",
+            "CONTENT_GENERATED",
+            "QA_FAILED",
+            "QA_PASSED",
+            "DESIGN_READY",
+            "FINAL_QA",
+            "APPROVED",
+            "LISTING_ASSETS_READY",
+            "READY_TO_PUBLISH",
+            "PUBLISHED",
+            "MONITORING",
+            "OPTIMIZATION_REQUIRED"
+          ]
+        },
+        "targetAge": { "type": "string", "maxLength": 40 },
+        "grade": { "type": "string", "maxLength": 40 },
+        "audience": { "type": "string", "maxLength": 80 },
+        "education": { "type": "object" },
+        "standards": { "type": "array" },
+        "listing": { "type": "object" },
+        "assets": { "type": "object" },
+        "latestReviewScore": { "type": "number" },
+        "latestReviewStatus": {
+          "type": "string",
+          "enum": ["UNREVIEWED", "PASS", "NEEDS_REVISION", "CRITICAL_FAIL"]
+        },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "productCode",
+        "name",
+        "family",
+        "series",
+        "productType",
+        "version",
+        "status",
+        "targetAge",
+        "grade",
+        "audience",
+        "education",
+        "standards",
+        "listing",
+        "assets",
+        "latestReviewScore",
+        "latestReviewStatus",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "EtsyReviewReport": {
+      "title": "EtsyReviewReport",
+      "description": "Immutable AI Etsy Listing Review audit report stored under a Product Master record.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "productId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "overallScore": { "type": "number" },
+        "verdict": { "type": "string", "enum": ["PASS", "NEEDS_REVISION", "CRITICAL_FAIL"] },
+        "criticalCount": { "type": "number" },
+        "majorCount": { "type": "number" },
+        "minorCount": { "type": "number" },
+        "pillarScores": { "type": "object" },
+        "summary": { "type": "string", "maxLength": 2500 },
+        "findings": { "type": "array" },
+        "rewrittenListing": { "type": "object" },
+        "recommendations": { "type": "array" },
+        "experimentProposal": { "type": "object" },
+        "inputSnapshot": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "productId",
+        "overallScore",
+        "verdict",
+        "criticalCount",
+        "majorCount",
+        "minorCount",
+        "pillarScores",
+        "summary",
+        "findings",
+        "rewrittenListing",
+        "recommendations",
+        "inputSnapshot",
+        "createdAt"
+      ]
+    },
+    "MetricSnapshot": {
+      "title": "MetricSnapshot",
+      "description": "Immutable timestamped commercial performance observation for a product.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "productId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "channel": { "type": "string", "enum": ["Etsy", "TPT", "Website", "Pinterest"] },
+        "periodLabel": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "views": { "type": "number" },
+        "clicks": { "type": "number" },
+        "ctr": { "type": "number" },
+        "favorites": { "type": "number" },
+        "orders": { "type": "number" },
+        "conversionRate": { "type": "number" },
+        "revenue": { "type": "number" },
+        "reviewsCount": { "type": "number" },
+        "avgRating": { "type": "number" },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "productId",
+        "channel",
+        "periodLabel",
+        "views",
+        "clicks",
+        "ctr",
+        "favorites",
+        "orders",
+        "conversionRate",
+        "revenue",
+        "reviewsCount",
+        "avgRating",
+        "notes",
+        "createdAt"
+      ]
+    },
+    "VersionHistoryEntry": {
+      "title": "VersionHistoryEntry",
+      "description": "Immutable state transition and approval log entry for a Product Master record.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "productId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "action": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "summary": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "fromStatus": { "type": "string", "maxLength": 40 },
+        "toStatus": { "type": "string", "maxLength": 40 },
+        "version": { "type": "string", "maxLength": 32 },
+        "actorNote": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "productId",
+        "action",
+        "summary",
+        "fromStatus",
+        "toStatus",
+        "version",
+        "actorNote",
+        "createdAt"
+      ]
+    },
+    "ApprovalItem": {
+      "title": "ApprovalItem",
+      "description": "Human Approval Gate request or Decision Engine recommendation awaiting operator sign-off.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "productId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "productCode": { "type": "string", "maxLength": 64 },
+        "productName": { "type": "string", "maxLength": 200 },
+        "gateType": {
+          "type": "string",
+          "enum": ["GATE_1_PRODUCT", "GATE_2_PUBLISH", "LISTING_OPTIMIZATION", "PRICING_CHANGE", "EXPERIMENT_APPROVAL"]
+        },
+        "recommendation": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "why": { "type": "string", "minLength": 1, "maxLength": 1200 },
+        "evidence": { "type": "string", "minLength": 1, "maxLength": 1500 },
+        "evidenceType": { "type": "string", "enum": ["OBSERVED", "INFERENCE", "UNKNOWN"] },
+        "confidence": { "type": "string", "enum": ["HIGH", "MEDIUM", "LOW"] },
+        "expectedImpact": { "type": "string", "maxLength": 200 },
+        "action": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "proposedPatch": { "type": "object" },
+        "status": { "type": "string", "enum": ["PENDING", "APPROVED", "REVISION_REQUESTED", "REJECTED"] },
+        "operatorNotes": { "type": "string", "maxLength": 1500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "productId",
+        "productCode",
+        "productName",
+        "gateType",
+        "recommendation",
+        "why",
+        "evidence",
+        "evidenceType",
+        "confidence",
+        "expectedImpact",
+        "action",
+        "status",
+        "operatorNotes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ResearchEntry": {
+      "title": "ResearchEntry",
+      "description": "Reusable shared research, competitor observation, or structured buyer feedback record.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "entryType": { "type": "string", "enum": ["COMPETITOR", "FEEDBACK", "KEYWORD_NOTE", "STANDARDS_NOTE"] },
+        "family": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "source": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "evidenceType": { "type": "string", "enum": ["OBSERVED", "INFERENCE", "UNKNOWN"] },
+        "summary": { "type": "string", "minLength": 1, "maxLength": 3000 },
+        "structuredData": { "type": "object" },
+        "refreshCadence": { "type": "string", "enum": ["WEEKLY", "MONTHLY", "PERIODIC", "VERSION_CHANGE"] },
+        "lastVerifiedDate": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "entryType",
+        "family",
+        "title",
+        "source",
+        "evidenceType",
+        "summary",
+        "structuredData",
+        "refreshCadence",
+        "lastVerifiedDate",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ExperimentRecord": {
+      "title": "ExperimentRecord",
+      "description": "Controlled single-variable Etsy listing experiment.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "experimentCode": { "type": "string", "minLength": 3, "maxLength": 64, "pattern": "^[A-Z0-9\\-]+$" },
+        "productId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "productName": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "hypothesis": { "type": "string", "minLength": 1, "maxLength": 600 },
+        "variable": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "baselineMetric": { "type": "string", "maxLength": 120 },
+        "targetMetric": { "type": "string", "maxLength": 120 },
+        "resultSummary": { "type": "string", "maxLength": 1000 },
+        "status": { "type": "string", "enum": ["PROPOSED", "RUNNING", "COMPLETED", "CANCELLED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "experimentCode",
+        "productId",
+        "productName",
+        "hypothesis",
+        "variable",
+        "baselineMetric",
+        "targetMetric",
+        "resultSummary",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/WorkspaceProfile" },
+      "description": "Operator workspace preferences (non-PII)."
+    },
+    "/users/{userId}/products/{productId}": {
+      "schema": { "$ref": "#/entities/ProductMaster" },
+      "description": "Product Master records owned by the operator."
+    },
+    "/users/{userId}/products/{productId}/reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/EtsyReviewReport" },
+      "description": "Immutable AI Etsy Listing Review reports for a specific product."
+    },
+    "/users/{userId}/products/{productId}/metricSnapshots/{snapshotId}": {
+      "schema": { "$ref": "#/entities/MetricSnapshot" },
+      "description": "Immutable timestamped performance metric snapshots."
+    },
+    "/users/{userId}/products/{productId}/versionHistory/{entryId}": {
+      "schema": { "$ref": "#/entities/VersionHistoryEntry" },
+      "description": "Immutable version and state transition audit log."
+    },
+    "/users/{userId}/approvals/{approvalId}": {
+      "schema": { "$ref": "#/entities/ApprovalItem" },
+      "description": "Human Approval Gates and Decision Engine cards."
+    },
+    "/users/{userId}/research/{researchId}": {
+      "schema": { "$ref": "#/entities/ResearchEntry" },
+      "description": "Shared Research Store (competitors, feedback, keywords, standards)."
+    },
+    "/users/{userId}/experiments/{experimentId}": {
+      "schema": { "$ref": "#/entities/ExperimentRecord" },
+      "description": "Single-variable Etsy listing experiments."
+    }
+  }
+}

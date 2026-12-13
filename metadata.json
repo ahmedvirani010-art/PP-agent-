@@ -1,0 +1,6 @@
+{
+  "name": "Phonics Planet OS",
+  "description": "Semi-autonomous educational publishing operating system and AI Etsy listing review studio for Phonics Planet.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

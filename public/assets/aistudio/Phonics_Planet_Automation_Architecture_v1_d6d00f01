@@ -1,0 +1,1087 @@
+﻿Phonics Planet Automation Architecture v1.0
+1. Objective
+Build a semi-autonomous, AI-assisted operating system for Phonics Planet that can take a product from:
+Opportunity → Research → Product Specification → Standards Alignment → Creation → QA → Approval → Packaging → Etsy/TPT Listings → Marketing Assets → Video → Website/Email → Performance Monitoring → Optimization
+The system should automate repetitive work while retaining human control over educational quality, commercial decisions, and publishing.
+Core principle
+Automate production. Standardize quality. Centralize knowledge. Keep approval human.
+The system should remain:
+* Etsy-first initially.
+* Expandable to Teachers Pay Teachers, the Phonics Planet website, Pinterest and other channels.
+* Provider-agnostic where practical.
+* Exportable through standard formats such as JSON, Markdown, CSV, PDF and PNG.
+* Modular enough that ChatGPT, Claude, Gemini or future AI systems could use the underlying data.
+* Designed around reusable templates rather than repeatedly generating products from scratch.
+________________
+
+
+2. Overall Architecture
+                PHONICS PLANET OS
+                        │
+              ┌─────────▼─────────┐
+              │ PRODUCT MASTER DB │
+              │ Single Truth Layer│
+              └─────────┬─────────┘
+                        │
+        ┌───────────────▼────────────────┐
+        │      ORCHESTRATOR / ROUTER     │
+        │ decides which skill runs next │
+        └───────────────┬────────────────┘
+                        │
+       ┌────────────────▼────────────────┐
+       │      PRODUCT DEVELOPMENT        │
+       │                                 │
+       │ Research → Score → Standards    │
+       │ → Specification → Creation      │
+       │ → QA                            │
+       └────────────────┬────────────────┘
+                        │
+                HUMAN APPROVAL #1
+                        │
+       ┌────────────────▼────────────────┐
+       │       ASSET FACTORY             │
+       │                                 │
+       │ Canva │ Remotion │ PDFs │ ZIPs  │
+       └────────────────┬────────────────┘
+                        │
+       ┌────────────────▼────────────────┐
+       │       COMMERCE ENGINE           │
+       │                                 │
+       │ Etsy │ TPT │ Website │ Email    │
+       └────────────────┬────────────────┘
+                        │
+                HUMAN APPROVAL #2
+                        │
+       ┌────────────────▼────────────────┐
+       │      MARKETING ENGINE           │
+       │                                 │
+       │ Pinterest │ Social │ Blog       │
+       │ Email │ Video │ Lead Magnets    │
+       └────────────────┬────────────────┘
+                        │
+       ┌────────────────▼────────────────┐
+       │     INTELLIGENCE ENGINE         │
+       │                                 │
+       │ Analytics → Reviews → SEO       │
+       │ → Competitors → Opportunities   │
+       └────────────────┬────────────────┘
+                        │
+                        └──────► Research
+                                  Loop
+
+
+________________
+
+
+3. Product Master Record
+This should become the most important architectural component.
+Do not allow individual skills to maintain separate versions of product information.
+Every product receives a permanent:
+product_id
+Example:
+PP-CVC-SHORT-A-001
+Its master record might contain:
+product.json
+
+
+identity
+education
+standards
+content
+design
+assets
+listing
+channels
+marketing
+performance
+feedbackversion_history
+
+
+Store:
+* Product ID
+* Product name
+* Product family
+* Series
+* Product type
+* Version
+* Status
+* Target age
+* Grade
+* Teacher/parent audience
+Education
+Store:
+* Learning objective
+* Phonics skill
+* Prerequisites
+* Scope
+* Sequence position
+* Decoding skills
+* Encoding skills
+* Vocabulary constraints
+* Sight/heart words
+* Difficulty level
+Standards
+Store separately rather than embedding standards claims into listing copy.
+For example:
+standards:
+    jurisdiction:
+    framework:
+    grade:
+    standard_code:
+    standard_text:
+    alignment_strength:
+    evidence:
+    verification_date:
+
+
+This lets the same product later carry different verified mappings for different jurisdictions.
+Commercial
+Store:
+* Etsy title
+* TPT title
+* Website title
+* Pricing
+* Bundle membership
+* Keywords
+* Product positioning
+* Competitor references
+Assets
+Maintain links to:
+* Source files
+* Canva design
+* PDF
+* Answer key
+* Preview PDF
+* Listing images
+* Pinterest graphics
+* Video
+* Thumbnail
+* ZIP
+* Teacher guide
+This prevents assets becoming scattered across conversations.
+________________
+
+
+4. Product Status System
+Every product should move through controlled states.
+IDEA
+ ↓
+RESEARCHING
+ ↓
+SCORED
+ ↓
+APPROVED_FOR_DEVELOPMENT
+ ↓
+SPECIFICATION_READY
+ ↓
+CONTENT_GENERATED
+ ↓
+QA_FAILED / QA_PASSED
+ ↓
+DESIGN_READY
+ ↓
+FINAL_QA
+ ↓
+APPROVED
+ ↓
+LISTING_ASSETS_READY
+ ↓
+READY_TO_PUBLISH
+ ↓
+PUBLISHED
+ ↓
+MONITORING
+ ↓
+OPTIMIZATION_REQUIRED
+
+
+No skill should simply assume a product is ready.
+The status determines which automation is permitted to run next.
+________________
+
+
+5. Layer 1 — Opportunity Intelligence Engine
+Combine your existing profitability/research capability into one upstream research system.
+Sources
+Research should cover:
+Primary commercial signals
+Etsy
+Teachers Pay Teachers
+Discovery signals
+Pinterest
+Customer-language signals
+Reddit
+Quora
+Teacher communities
+Internal signals
+Existing Phonics Planet sales
+Search terms
+Conversion rates
+Customer questions
+Reviews
+Product gaps
+Output
+Every opportunity receives an:
+Opportunity Score: 0–100
+Suggested components:
+Factor
+	Weight
+	Demand evidence
+	20
+	Competition opportunity
+	15
+	Curriculum relevance
+	15
+	Fit with Phonics Planet sequence
+	15
+	Differentiation potential
+	10
+	Bundle/repurposing potential
+	10
+	Evergreen potential
+	5
+	Production efficiency
+	5
+	Cross-platform potential
+	5
+	AI must distinguish:
+Observed evidence
+from
+Inference
+from
+Unknown
+It must never invent search volume or competition statistics.
+________________
+
+
+6. Layer 2 — Curriculum & Standards Intelligence
+This becomes a separate specialist service.
+Use Learning Commons + verified primary standards sources + ChatGPT reasoning.
+It determines:
+1. What children should already know.
+2. What the product teaches.
+3. Where it sits within the phonics progression.
+4. What comes next.
+5. Which standards genuinely align.
+Important rule
+Standards should not drive the phonics sequence.
+Instructional logic comes first.
+Standards mapping validates and communicates alignment afterward.
+Output:
+standards_alignment.json
+This can automatically feed:
+* Etsy listing
+* TPT listing
+* Teacher guide
+* Product preview
+* Website
+* Standards badge/image
+without independently recreating the mapping.
+________________
+
+
+7. Layer 3 — Product Specification Engine
+Before Canva or content generation begins, generate a formal:
+Product Build Specification
+It contains:
+* Audience
+* Objective
+* Prerequisite
+* Scope
+* Sequence
+* Word pool
+* Decodability rules
+* Page count
+* Activity types
+* Differentiation
+* Answer-key requirements
+* Teacher instructions
+* Accessibility requirements
+* Standards
+* Required assets
+This becomes the contract for the Product Creator.
+________________
+
+
+8. Layer 4 — Product Creator
+Your existing Product Creator remains the manufacturing engine.
+It should consume the specification rather than perform new research.
+That eliminates duplicate browsing.
+The Product Creator generates:
+* Worksheet content
+* Word lists
+* Sentences
+* Decodable text
+* Teacher instructions
+* Student instructions
+* Answer keys
+* Differentiated versions
+* Canva production specification
+It should not independently determine:
+* Market demand
+* SEO
+* Standards
+* Pricing
+* Product strategy
+Those belong to specialist upstream/downstream engines.
+________________
+
+
+9. Layer 5 — Educational QA Engine
+This should be independent from the Product Creator.
+The creator must never grade its own work as the final QA authority.
+QA gates
+Phonics QA
+Check:
+* Grapheme-phoneme correspondence
+* Target pattern
+* Untaught patterns
+* Decodability
+* CVC structure
+* Blending progression
+* Encoding progression
+Content QA
+Check:
+* Spelling
+* Grammar
+* Duplicate questions
+* Missing questions
+* Wrong answers
+* Answer-key consistency
+Instructional QA
+Check:
+* Objective/activity alignment
+* Cognitive load
+* Age appropriateness
+* Difficulty progression
+* Scaffolding
+* Independent-practice suitability
+Visual QA
+Check:
+* Clipping
+* Font size
+* Printability
+* grayscale usability
+* excessive ink
+* image-answer leakage
+* accessibility
+Standards QA
+Verify that every claimed standard is actually supported by the activity.
+Output
+QA SCORE: 96/100
+
+
+Critical issues: 0
+Major issues: 0
+Minor issues: 3
+
+
+STATUS: PASS
+
+
+Anything with a critical issue automatically returns to Product Creator.
+________________
+
+
+10. HUMAN APPROVAL GATE #1
+This is the most important human checkpoint.
+You approve:
+Educational product + positioning
+before marketing automation starts.
+Once approved:
+status = APPROVED
+That single status change launches the Asset Factory.
+________________
+
+
+11. Layer 6 — Asset Factory
+One approved product should automatically generate its complete commercial package.
+Canva Engine
+Use Canva for:
+* Final worksheet layouts
+* Listing images
+* Product previews
+* Standards graphic
+* What's Included graphic
+* Benefits graphic
+* Pinterest pins
+* Social graphics
+Build reusable templates.
+AI changes content.
+It should not redesign the brand every time.
+________________
+
+
+12. Remotion Video Engine
+Create a dedicated:
+Phonics Planet Video Engine
+It consumes the Product Master Record and existing visual assets.
+Instead of generating one video, render several compositions.
+Etsy
+15–30 second silent product demonstration.
+Pinterest
+9:16 animated product pin.
+Instagram/Facebook
+9:16 Reel.
+Website
+30–60 second product walkthrough.
+TPT
+Teacher-focused instructional preview.
+Example
+<PhonicsPlanetVideo>
+
+
+Intro
+ ↓
+Learning Objective
+ ↓
+Product Pages
+ ↓
+Animated How-To-Use
+ ↓
+Skills Practised
+ ↓
+What's Included
+ ↓
+CTA
+
+
+</PhonicsPlanetVideo>
+
+
+Brand components remain locked:
+* Logo
+* Colours
+* Typography
+* Transitions
+* Caption positioning
+* Intro
+* Outro
+Product information changes automatically.
+Higgsfield
+Keep Higgsfield outside the standard production path.
+Use selectively for:
+* Mascot animation
+* premium promotional campaigns
+* animated storytelling
+* special launches
+Normal product videos should use deterministic Remotion templates.
+________________
+
+
+13. Layer 7 — Listing & SEO Engine
+Your Listing Optimizer becomes downstream of product approval.
+It receives the verified Product Master data rather than rediscovering what the product contains.
+Generate separate channel-specific copy.
+Etsy
+Generate:
+* SEO title
+* Description
+* 13 tags
+* image alt text
+* product attributes
+* FAQ
+* listing-image sequence
+Teachers Pay Teachers
+Do not simply copy Etsy copy.
+Generate:
+* Teacher-oriented title
+* Classroom use cases
+* Standards alignment
+* Differentiation
+* Skills covered
+* Grade information
+* Resource type
+* Teacher-focused keywords
+Website
+Generate:
+* Product page
+* Meta title
+* Meta description
+* Schema-ready data
+* Internal links
+* related resources
+________________
+
+
+14. Layer 8 — Product Repurposing Engine
+This is one of the highest-value additions.
+Every completed product should trigger:
+What else can this educational asset become?
+Example:
+CVC Short-A Worksheets
+        │
+        ├── Flashcards
+        ├── Word Mats
+        ├── Assessment
+        ├── Intervention Pack
+        ├── Homework
+        ├── Centers
+        ├── Mini Book
+        ├── Games
+        ├── Free Sample
+        └── Bundle
+
+
+Each candidate receives:
+Reuse Score
+rather than automatically creating everything.
+This prevents catalogue clutter.
+High-scoring opportunities return to the Product Opportunity Queue.
+________________
+
+
+15. Layer 9 — Content Repurposing Engine
+One product should also generate marketing content.
+For example:
+PRODUCT
+ │
+ ├── Etsy video
+ ├── Pinterest pins
+ ├── Instagram Reel
+ ├── Facebook post
+ ├── Blog article
+ ├── Teaching tip
+ ├── Email
+ ├── Free sample
+ └── Website content
+
+
+The educational knowledge therefore gets reused across acquisition channels.
+________________
+
+
+16. Layer 10 — Website & Email Engine
+Your WordPress website should increasingly become the owned audience layer rather than merely mirroring Etsy.
+The existing 5-Day CVC Starter Kit can remain the principal early lead magnet.
+Automation:
+Pinterest / Google / Social
+             ↓
+       PhonicsPlanet.com
+             ↓
+      Free CVC Starter Kit
+             ↓
+           Email
+             ↓
+      Welcome Sequence
+             ↓
+       Teaching Content
+             ↓
+       Relevant Product
+             ↓
+          Etsy/TPT
+
+
+Long term, the website can support direct sales without redesigning the underlying architecture.
+________________
+
+
+17. Layer 11 — Marketing Campaign Generator
+When a product becomes PUBLISHED, automatically prepare a campaign package.
+Example:
+Day 0
+Product announcement
+Day 2
+Teaching tip
+Day 5
+How-to-use video
+Day 8
+Pinterest variation
+Day 12
+Common teaching problem
+Day 18
+Related resource
+The system prepares these.
+Publishing remains governed by your approval policy.
+________________
+
+
+18. Layer 12 — Analytics & Feedback Engine
+This closes the loop.
+Track at:
+Product level
+* Views
+* Clicks
+* Favourites
+* Conversion
+* Revenue
+* Refunds
+* Reviews
+Marketing level
+* Pinterest impressions
+* Saves
+* Click-through
+* Website visits
+* Email signups
+* Email clicks
+Catalogue level
+* Product family revenue
+* CVC vs digraphs vs alphabet etc.
+* Bundle performance
+* age/grade performance
+* seasonal patterns
+Store observations as timestamped:
+MetricSnapshot
+rather than overwriting historical numbers.
+________________
+
+
+19. Feedback Intelligence
+Customer feedback should automatically become structured data.
+For example:
+Customer:
+"Great worksheets but I wish there
+were more writing activities."
+
+
+        ↓
+
+
+Feedback Engine
+
+
+Type: PRODUCT GAP
+Skill: ENCODING
+Request: MORE WRITING
+Frequency: 7
+Products affected: 4
+
+
+        ↓
+
+
+Opportunity Engine
+
+
+This converts reviews into product-development intelligence.
+________________
+
+
+20. Competitor Intelligence
+Run asynchronously rather than during every product workflow.
+Monitor selected Etsy/TPT competitors periodically for:
+* New products
+* Pricing
+* Bundles
+* positioning
+* thumbnails
+* product structure
+* review themes
+* emerging topics
+Store observations centrally.
+The Product Research Engine queries this existing intelligence.
+It should not repeatedly browse the same competitors every time a product is considered.
+________________
+
+
+21. Shared Intelligence Layer
+Your previous architecture already pointed in the right direction.
+Maintain structured entities such as:
+Product
+Listing
+ContentPiece
+Channel
+CompetitorEntity
+MetricSnapshot
+FeedbackEvent
+StrategyDecision
+StandardAlignment
+Experiment
+
+
+Relationships matter.
+Example:
+CVC Short-A Pack
+      │
+      ├── listed_on → Etsy
+      ├── listed_on → TPT
+      ├── belongs_to → CVC Series
+      ├── aligned_with → Standard X
+      ├── promoted_by → Pinterest Pin 147
+      ├── included_in → Short Vowel Bundle
+      └── generated_from → Opportunity 032
+
+
+This becomes the institutional memory of Phonics Planet.
+________________
+
+
+22. Experiment Engine
+Do not continuously change listings.
+Create experiments only where there is:
+* meaningful uncertainty, or
+* meaningful potential upside.
+Example:
+Experiment PP-EXP-027
+
+
+Product:
+CVC Safari Adventure
+
+
+Hypothesis:
+Simpler thumbnail increases CTR.
+
+
+Baseline CTR:
+1.8%
+
+
+Target:
+2.2%
+
+
+Variable:
+Thumbnail only
+
+
+Status:
+RUNNING
+
+
+Limit concurrent experiments so the system doesn't create constant churn.
+________________
+
+
+23. Decision Engine
+The system should produce recommendations rather than silently making consequential commercial changes.
+Every important recommendation should include:
+RECOMMENDATION
+Change Etsy thumbnail.
+
+
+WHY
+High impressions + below-category CTR.
+
+
+EVIDENCE
+12,430 impressions
+CTR 1.2%
+Shop median 2.0%
+
+
+CONFIDENCE
+HIGH
+
+
+EXPECTED IMPACT
+Moderate
+
+
+ACTION
+Create thumbnail variant.
+
+
+APPROVAL REQUIRED
+YES
+
+
+________________
+
+
+24. Human Approval Matrix
+Action
+	Automated preparation
+	Human approval
+	Research
+	✓
+	
+
+	Opportunity scoring
+	✓
+	
+
+	Standards research
+	✓
+	
+
+	Product specification
+	✓
+	
+
+	Content creation
+	✓
+	
+
+	QA
+	✓
+	
+
+	Product approval
+	
+
+	✓
+	Canva production
+	✓
+	
+
+	Remotion rendering
+	✓
+	
+
+	SEO generation
+	✓
+	
+
+	Pinterest assets
+	✓
+	
+
+	Blog draft
+	✓
+	
+
+	Email draft
+	✓
+	
+
+	Publish product
+	
+
+	✓
+	Change price
+	
+
+	✓
+	Discount
+	
+
+	✓
+	Paid advertising
+	
+
+	✓
+	Customer reply
+	Draft
+	✓
+	________________
+
+
+25. What NOT to Automate
+Do not automate everything simply because it is technically possible.
+Keep human control over:
+Educational direction
+AI can recommend sequence changes.
+It should not redefine Phonics Planet's instructional philosophy independently.
+Final product approval
+Particularly important for early-learning materials.
+Pricing
+AI recommends; human decides.
+Customer communication
+AI drafts; human approves until volume makes stronger automation worthwhile.
+Publishing
+Maintain an explicit approval gate.
+Major branding changes
+The system follows the brand system rather than continuously reinventing it.
+________________
+
+
+26. Skill Architecture
+Do not create 20 independent giant skills.
+Use approximately seven specialist engines plus one orchestrator.
+1. Phonics Planet Orchestrator
+Controls workflow and state.
+2. Research & Opportunity Engine
+Combines market research, profitability analysis and competitor intelligence.
+3. Curriculum & Standards Engine
+Learning progression + verified standards alignment.
+4. Product Creator
+Educational content manufacturing.
+5. Product QA Engine
+Independent educational/content/design verification.
+6. Commerce & SEO Engine
+Etsy + TPT + website commercialization.
+7. Asset & Marketing Engine
+Canva + Remotion + Pinterest + social + email/blog briefs.
+8. Analytics & Optimization Engine
+Performance, reviews, experiments and recommendations.
+Existing specialized skills can operate under these engines rather than being discarded.
+________________
+
+
+27. Minimum-Duplication Rule
+This should be hard-coded into the architecture:
+Research once. Store once. Reuse everywhere.
+For example:
+Standards Engine determines:
+CCSS.RF.K.2
+It is written once into the Product Master.
+Then:
+Etsy reads it.
+TPT reads it.
+Canva reads it.
+Website reads it.
+Teacher Guide reads it.
+Remotion can display it.
+Nobody independently researches it again unless the record has expired or requires verification.
+Apply the same principle to:
+* product facts
+* keywords
+* word lists
+* competitor intelligence
+* customer feedback
+* pricing
+* learning objectives
+* brand information.
+________________
+
+
+28. Freshness Rules
+Not all information should be researched repeatedly.
+Example:
+Information
+	Refresh
+	Product content
+	Version change
+	Standards
+	Periodic / framework change
+	Brand rules
+	Version change
+	Competitors
+	Weekly/monthly
+	Etsy search environment
+	Periodically
+	Product performance
+	Daily/weekly
+	Customer reviews
+	Weekly
+	Pinterest trends
+	Periodically
+	Educational progression
+	Version controlled
+	This can substantially reduce unnecessary browsing and inconsistent assumptions.
+________________
+
+
+29. Recommended Technology Philosophy
+The architecture should remain AI-provider independent.
+Prefer:
+Structured Data
+      +
+Portable Files
+      +
+Reusable Templates
+      +
+Specialist Skills
+      +
+API/Plugin Connectors
+
+
+over:
+Important business knowledge
+locked inside individual
+ChatGPT conversations.
+
+
+Canonical information should live in structured files/database records.
+ChatGPT becomes the reasoning and orchestration interface, not the sole storage system.
+________________
+
+
+30. Target User Experience
+Ultimately you should be able to tell ChatGPT:
+"Find the best next product opportunity for Phonics Planet."
+The system researches and returns perhaps three candidates.
+You approve one.
+Then:
+Research
+   ↓
+Standards
+   ↓
+Specification
+   ↓
+Product
+   ↓
+QA
+
+
+ChatGPT asks for approval.
+You approve.
+Then automatically:
+Canva worksheets
+Listing images
+PDF
+Answer key
+Preview
+ZIP
+Etsy copy
+TPT copy
+Website copy
+Pinterest pins
+Remotion videos
+Email campaign
+Blog brief
+Social assets
+
+
+are produced.
+You review the commercial package and approve publication.
+After publication:
+Performance
+     ↓
+Feedback
+     ↓
+Optimization
+     ↓
+New opportunities
+
+
+starts automatically.
+________________
+
+
+31. Recommended Build Order
+Do not attempt to build the entire architecture simultaneously.
+Phase 1 — Foundation
+Build first:
+1. Product Master Schema
+2. Product status/state machine
+3. Orchestrator
+4. Shared research store
+5. Approval gates
+This is the foundation.
+Phase 2 — Product Factory
+Connect:
+Research
+→ Standards
+→ Specification
+→ Product Creator
+→ QA.
+Phase 3 — Commercial Factory
+Connect:
+Approved Product
+→ Canva
+→ Listing Optimizer
+→ Etsy/TPT packages.
+Phase 4 — Video Factory
+Build the reusable Remotion component library and automated product-video renderer.
+Phase 5 — Distribution
+Add:
+Pinterest
+Website
+Email
+Social.
+Phase 6 — Intelligence Loop
+Add:
+Analytics
+Reviews
+Competitors
+Experiments
+Optimization
+Opportunity discovery.
+________________
+
+
+32. North-Star Architecture
+The mature Phonics Planet workflow should require human attention primarily at three decision points:
+DECISION 1 — What should we make?
+AI researches.
+Human approves opportunity.
+DECISION 2 — Is this educational product good enough?
+AI creates and QA-checks.
+Human approves product.
+DECISION 3 — Should this commercial package go live?
+AI creates the listing, graphics, video and campaign.
+Human approves publication.
+Everything between those decisions should increasingly become automated.
+That turns Phonics Planet from a collection of AI-assisted workflows into a repeatable digital educational publishing system.

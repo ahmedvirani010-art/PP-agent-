@@ -1,0 +1,14 @@
+interface:
+  display_name: Etsy Phonics Listing Optimizer v4
+  short_description: Audit Etsy SEO, AI discovery, buyer fit and sales trends
+  default_prompt: Use $etsy-phonics-listing-optimizer to audit my listing for Etsy
+    SEO, AEO, conversion and differentiation, then recommend one measurable change.
+  icon_small: assets/icon.svg
+  icon_large: assets/icon.svg
+policy:
+  products:
+  - chatgpt
+  - codex
+  - api
+  - atlas
+  allow_implicit_invocation: true
